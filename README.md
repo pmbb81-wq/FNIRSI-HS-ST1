@@ -5,7 +5,11 @@ All about this device.
 
 Repozytorium poświęcone analizie sprzętowej, dokumentacji podzespołów oraz pracom nad rozpracowaniem oprogramowania (firmware) inteligentnej pęsety lutowniczej **FNIRSI HS-ST1** (140W).
 
-📺 **Materiał wideo z demontażu i analizy PCB:** [FNIRSI HS-ST1 - DISASSEMBLY AND TEARDOWN (YouTube)](https://youtu.be/Nn4rchDQel8)
+## 📺 Materiał wideo z demontażu i analizy PCB
+
+[![FNIRSI HS-ST1 - DISASSEMBLY AND TEARDOWN](https://youtube.com)](https://youtu.be)
+
+*(Kliknij miniaturę powyżej, aby obejrzeć film na YouTube)*
 
 ---
 
@@ -37,6 +41,11 @@ Na podstawie analizy płyty głównej oraz odczytu przez programator ST-Link zid
 2. **Taśma wyświetlacza:** Przed podniesieniem płyty głównej należy ostrożnie odpiąć zatrzask taśmy LCD pod spodem PCB, aby uniknąć jej przerwania.
 
 ---
+
+## 🔗 Przydatne linki
+* [Oficjalna strona produktu FNIRSI HS-ST1](https://fnirsi.com)
+* [Strona główna producenta FNIRSI](https://fnirsi.com)
+
 
 ## 🔗 Przydatne linki
 * [Oficjalna strona produktu FNIRSI HS-ST1](https://fnirsi.com)
