@@ -9,7 +9,10 @@ Repozytorium poświęcone analizie sprzętowej, dokumentacji podzespołów oraz 
 
 [![FNIRSI HS-ST1 - DISASSEMBLY AND TEARDOWN](https://youtube.com)](https://youtu.be)
 
+[![FNIRSI HS-ST1 - DISASSEMBLY AND TEARDOWN](https://youtube.com)](https://youtu.be)
+
 *(Kliknij miniaturę powyżej, aby obejrzeć film na YouTube)*
+
 
 ---
 
