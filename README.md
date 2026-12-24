@@ -1,56 +1,57 @@
-# FNIRSI-HS-ST1
-All about this device.
+# FNIRSI HS-ST1 · Demontaż i analiza PCB
 
-# FNIRSI HS-ST1 – Hardware Teardown & Reverse Engineering
+Co steruje grzaniem obu grotów i jak pęseta negocjuje zasilanie przez USB-C? W tym repozytorium dokumentuję budowę pęsety lutowniczej **FNIRSI HS-ST1 (140 W)**, identyfikuję układy na płytce i zbieram informacje potrzebne do opracowania otwartego firmware.
 
-Repozytorium poświęcone analizie sprzętowej, dokumentacji podzespołów oraz pracom nad rozpracowaniem oprogramowania (firmware) inteligentnej pęsety lutowniczej **FNIRSI HS-ST1** (140W).
+## 🎬 Demontaż krok po kroku
 
-## 📺 Materiał wideo z demontażu i analizy PCB
+[![FNIRSI HS-ST1 — obejrzyj demontaż i analizę płytki na stronie projektu](https://i.ytimg.com/vi/Nn4rchDQel8/hqdefault.jpg)](https://pmbb81-wq.github.io/FNIRSI-HS-ST1/)
 
-[![FNIRSI HS-ST1 - DISASSEMBLY AND TEARDOWN](https://youtube.com)](https://youtu.be)
+**[▶ Odtwórz film na stronie projektu](https://pmbb81-wq.github.io/FNIRSI-HS-ST1/)** · [Wersja na YouTube](https://youtu.be/Nn4rchDQel8)
 
-[![FNIRSI HS-ST1 - DISASSEMBLY AND TEARDOWN](https://youtube.com)](https://youtu.be)
+## 🔧 Jak dostać się do płytki
 
-*(Kliknij miniaturę powyżej, aby obejrzeć film na YouTube)*
+1. Odłącz zasilanie i poczekaj, aż groty ostygną.
+2. Wykręć dwie widoczne śruby imbusowe. Dwie kolejne znajdziesz pod naklejką znamionową na spodzie obudowy.
+3. Po rozchyleniu obudowy sprawdź położenie taśmy LCD. Wyświetlacz jest przyklejony do obudowy, a złącze znajduje się od spodu PCB. Zanim wyjmiesz płytkę, zwolnij zatrzask ZIF i wysuń taśmę.
 
+## 🔬 Mapa układów na PCB
 
----
+Zestawienie dotyczy rozebranego egzemplarza. Role układów opisuję na podstawie oględzin płytki. Przypuszczenia wymagające sprawdzenia zaznaczam w tabeli.
 
-## 🛠️ Specyfikacja zidentyfikowanych podzespołów
+| Oznaczenie | Układ | Funkcja i uwagi |
+| --- | --- | --- |
+| MCU | **Artery AT32F415CCT7** | Główny mikrokontroler. Oznaczenie na obudowie jest zatarte. Identyfikację opisuję poniżej. |
+| U10 | **XSP16** | Negocjacja parametrów zasilania przez USB-C, w tym USB Power Delivery. |
+| U5 | **RS2228** | Przełącznik sygnałów USB. Prawdopodobnie przełącza linie między układem negocjacji zasilania a interfejsem danych. |
+| Q2, Q4 | **WSP4409** | Tranzystory MOSFET w torach zasilania grzałek obu grotów. |
+| Q3, Q5 | **AO3400A** (do potwierdzenia) | Prawdopodobnie sterują bramkami Q2 i Q4. |
+| LCD | **JC01c** | Wyświetlacz połączony z płytką taśmą w złączu ZIF. |
 
-Na podstawie analizy płyty głównej oraz odczytu przez programator ST-Link zidentyfikowano następujące układy:
+## 🧩 Mikrokontroler i firmware
 
-| Oznaczenie na PCB | Układ / Model | Rola w urządzeniu | Dokumentacja (Datasheet) |
-| :--- | :--- | :--- | :--- |
-| **MCU** *(zatarty)* | **Artery AT32F415CCT7** | Główny mikrokontroler (ARM Cortex-M4, 150 MHz, 256 KiB Flash, 32 KiB SRAM, LQFP-48). CPUID: `0x410FC241`, DEV ID: `70030241` | [AT32F415 Datasheet](https://arterychip.com) |
-| **U10** | **XSP16** | Kontroler szybkiego ładowania i negocjacji zasilania (USB Power Delivery 3.1 / 3.0, QC, AFC, FCP) | [XSP16 Datasheet](https://scribd.com) |
-| **U5** | **RS2228** | Przełącznik sygnałowy USB (separacja trybu negocjacji zasilania PD od trybu transmisji danych / aktualizacji firmware) | [RS2228 Datasheet](https://run-ic.com) |
-| **Q2, Q4** | **WSP4409** | Tranzystory MOSFET mocy sterujące grzaniem lewego i prawego grota | [WSP4409 Datasheet](https://alltransistors.com) |
-| **Q3, Q5** | **AO3400A** *(prawdopodobnie)* | Tranzystory sterujące bramkami głównych kluczy MOSFET | [AO3400A Datasheet](https://aosmd.com) |
-| **LCD** | **JC01c** | Wyświetlacz podłączony za pomocą delikatnej taśmy ZIF (podklejony do obudowy) | — |
+Podczas diagnostyki przez **ST-Link / SWD** odczytałem identyfikatory procesora i urządzenia.
 
----
+| Parametr | Wartość |
+| --- | --- |
+| CPUID | `0x410FC241` |
+| DEV ID | `70030241` |
+| Typowany model | AT32F415CCT7 · ARM Cortex-M4 · LQFP-48 |
+| Parametry typowanego wariantu | 150 MHz · 256 KiB Flash · 32 KiB SRAM |
 
-## 🔒 Status Firmware & Reverse Engineering
+Sam CPUID identyfikuje rdzeń. Dokładny wariant mikrokontrolera wymaga dodatkowego potwierdzenia.
 
-* **Zabezpieczenie odczytu:** Pamięć Flash mikrokontrolera `AT32F415CCT7` jest fabrycznie zabezpieczona przed odczytem (Readout Protection). Próba standardowego zgrania wsadu przez interfejs SWD (ST-Link) grozi wyczyszczeniem pamięci.
-* **Cel projektu:** Zebranie dokumentacji sprzętowej, pinoutu oraz znalezienie metody na zrzut (dump) oryginalnego wsadu w celu stworzenia alternatywnego, otwartego oprogramowania (Custom Firmware).
+> [!WARNING]
+> W badanym egzemplarzu pamięć Flash jest zabezpieczona przed odczytem. Wyłączenie ochrony może spowodować skasowanie oryginalnego firmware. Odczyt identyfikatorów nie jest kopią programu.
 
----
+### Kolejne etapy projektu
 
-## ⚠️ Uwagi przy demontażu (Teardown Notes)
+- [ ] Udokumentować połączenia pinów MCU z wyświetlaczem, złączem USB i układami sterowania grzałkami.
+- [ ] Potwierdzić oznaczenia Q3 i Q5 oraz przypisać każdy tor grzania do właściwego grota.
+- [ ] Zebrać dokumentację potrzebną do opracowania alternatywnego, otwartego firmware.
 
-1. **Ukryte śruby:** Oprócz dwóch widocznych śrub imbusowych, dwie kolejne znajdują się pod dolną naklejką znamionową (zalecane podgrzanie jej gorącym powietrzem do ok. 80–100°C przed odklejeniem).
-2. **Taśma wyświetlacza:** Przed podniesieniem płyty głównej należy ostrożnie odpiąć zatrzask taśmy LCD pod spodem PCB, aby uniknąć jej przerwania.
+## 📚 Materiały i współpraca
 
----
+- [FNIRSI HS-ST1 — strona produktu i specyfikacja producenta](https://www.fnirsi.com/products/hs-st1)
+- [Artery — producent mikrokontrolera](https://www.arterychip.com/)
 
-## 🔗 Przydatne linki
-* [Oficjalna strona produktu FNIRSI HS-ST1](https://fnirsi.com)
-* [Strona główna producenta FNIRSI](https://fnirsi.com)
-
-
-## 🔗 Przydatne linki
-* [Oficjalna strona produktu FNIRSI HS-ST1](https://fnirsi.com)
-* [Strona główna producenta FNIRSI](https://fnirsi.com)
-
+Masz inną wersję płytki lub udało Ci się odczytać zatarte oznaczenie? [Dodaj zgłoszenie](https://github.com/pmbb81-wq/FNIRSI-HS-ST1/issues/new) ze zdjęciem, numerem rewizji PCB i oznaczeniem elementu.
