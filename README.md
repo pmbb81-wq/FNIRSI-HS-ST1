@@ -20,16 +20,52 @@ Co steruje grzaniem obu grotów i jak pęseta negocjuje zasilanie przez USB-C? W
 
 ## 🔬 Mapa układów na PCB
 
-Zestawienie dotyczy rozebranego egzemplarza. Role układów opisuję na podstawie oględzin płytki. Przypuszczenia wymagające sprawdzenia zaznaczam w tabeli.
+Zestawienie dotyczy płytki `HS-ST1-MainBoard-V2.0`. **(?)** oznacza przypuszczenie: układ nie ma czytelnego napisu albo jego rola wynika tylko z położenia na płytce.
 
-| Oznaczenie | Układ | Funkcja i uwagi |
-| --- | --- | --- |
-| MCU | **Artery AT32F415CCT7** | Główny mikrokontroler. Oznaczenie na obudowie jest zatarte. Identyfikację opisuję poniżej. |
-| U10 | **XSP16** | Negocjacja parametrów zasilania przez USB-C, w tym USB Power Delivery. |
-| U5 | **RS2228** | Przełącznik sygnałów USB. Prawdopodobnie przełącza linie między układem negocjacji zasilania a interfejsem danych. |
-| Q2, Q4 | **WSP4409** | Tranzystory MOSFET w torach zasilania grzałek obu grotów. |
-| Q3, Q5 | **AO3400A** (do potwierdzenia) | Prawdopodobnie sterują bramkami Q2 i Q4. |
-| LCD | **JC01c** | Wyświetlacz połączony z płytką taśmą w złączu ZIF. |
+![Strona z procesorem](Images/HS-ST1_PCB_PROCESOR.jpg)
+
+![Strona z zasilaniem](Images/HS-ST1_PCB_ZASILANIE.jpg)
+
+### Układy scalone
+
+| Na płytce | Układ | Co robi w stacji | Datasheet |
+| --- | --- | --- | --- |
+| **U7** | **Artery AT32F415CCT7** | Główny procesor: mierzy temperaturę, steruje grzaniem, ekranem i przyciskami. ARM Cortex-M4 do 150 MHz, 256 KB Flash, 32 KB RAM, zasilanie 2,6–3,6 V. Napis na obudowie jest zatarty, model odczytano przez SWD. Każda nóżka jest opisana w [pinoucie](#pinout-procesora). | [PDF, Artery](https://www.arterychip.com/download/DS/DS_AT32F415_V2.02_EN.pdf) |
+| **U10** | **XSP16** (Huimingda, QFN-16) | Uzgadnia napięcie z ładowarką USB-C. Obsługuje PD 2.0/3.0/3.1, QC 2.0/3.0, FCP i AFC, do 28 V i 5 A. Procesor wybiera napięcie trzema liniami, a układ odsyła mu napięcie i prąd przez UART. | [Podgląd, book118 (chiński)](https://max.book118.com/html/2023/0601/8115112030005074.shtm) · [opis układu, eefocus (chiński)](https://www.eefocus.com/article/1808462.html) |
+| **U8** | **RS2228** (Runic, MSOP-10) | Przełącza linie danych gniazda USB-C. Steruje nim nóżka `PB4` procesora: stan niski łączy USB z procesorem i pozwala wgrać firmware. | [PDF, Runic](https://www.run-ic.com/upload/goods/20240528/202405281640346888.pdf) |
+| **U9** | **Akcelerometr 3-osiowy** (?) | Wykrywa ruch: budzi stację, obraca ekran i włącza Boost. Pracuje na I²C pod adresem `0x13`. Model nieustalony, rejestry pasują do rodziny QST QMA. | Podobny układ: [QMA7981, PDF](https://www.eetree.cn/wiki/_media/qma7981datasheet.pdf) |
+| **U2** | **Przetwornica obniżająca** (?), 6 nóżek | Razem z cewką L1 robi z napięcia wejściowego około 3,3 V dla procesora. | brak, napis nieczytelny |
+| **U5, U6** | **Wzmacniacze pomiarowe** (?), 8 nóżek | Najpewniej wzmacniają słabe sygnały z termopar i boczników, zanim zmierzy je procesor. | brak, napis nieczytelny |
+| **U3** | **Zabezpieczenie ESD** (?) | Leży przy gnieździe USB-C i chroni jego linie przed wyładowaniami. | brak, napis nieczytelny |
+| **LCD** | **JC01c**, sterownik zgodny z **ST7735** | Kolorowy ekran 160 × 80 pikseli, podłączony taśmą do J2. | [ST7735S, PDF](https://cdn.sparkfun.com/assets/9/0/2/5/8/ST7735S_v1.1.pdf) |
+
+### Tranzystory
+
+| Na płytce | Układ | Co robi w stacji | Datasheet |
+| --- | --- | --- | --- |
+| **Q2** (lewy), **Q4** (prawy) | **WSP4409** (Winsok, SOP-8) | Główne tranzystory grzania. MOSFET z kanałem P, 30 V, 17,6 A. Każdy leży przy złączu swojego grota. | [LCSC, strona z PDF](https://lcsc.com/datasheet/lcsc_datasheet_2409302301_Winsok-Semicon-WSP4409_C148421.pdf) |
+| **Q3** (lewy), **Q5** (prawy) | **AO3400A** (AOS, SOT-23) | Małe tranzystory pośrednie: procesor steruje nimi, a one bramkami Q2 i Q4. MOSFET z kanałem N, 30 V, 5,7 A. Napis `X0VL` na płytce pasuje do kodu `X0` tego modelu. | [PDF, AOS](https://www.aosmd.com/res/datasheets/AO3400A.pdf) |
+| **Q7, Q8, Q9, Q10** | nieustalone, SOT-23 | Leżą przy złączach grotów. Rola niesprawdzona. | brak |
+| **Q6** | nieustalony, SOT-23 | Leży przy złączu ekranu, najpewniej włącza podświetlenie. (?) | brak |
+| **Q1** | nieustalony, SOT-23 | Leży przy brzęczyku, najpewniej nim steruje. (?) | brak |
+
+> [!WARNING]
+> Tranzystory Q2–Q5 mają granicę **30 V**, a największe napięcie z ładowarki to 28 V. Zapas jest mały, więc nie podłączaj do gniazda DC wyższego napięcia.
+
+### Pozostałe elementy
+
+| Na płytce | Co to jest |
+| --- | --- |
+| **R22, R35** | Boczniki 10 mΩ (napis `R010`) przy złączach grotów, do pomiaru prądu grzałek |
+| **C10, C13** | Kondensatory 100 µF / 35 V, wygładzają zasilanie przy grzaniu |
+| **Y1** | Kwarc 8 MHz, zegar procesora |
+| **B1** | Brzęczyk |
+| **SW1, SW2, SW3** | Przyciski: OK i dwie strzałki |
+| **J1** | Złącze programowania, kolejno: `3V3`, `DIO`, `GND`, `CLK`, `TX`, `RX` |
+| **J2** | Złącze taśmy ekranu |
+| **J3** | Gniazdo zasilania DC |
+| **J4** | Gniazdo USB-C |
+| **J5** (左, lewy), **J6** (右, prawy) | Pola do podłączenia grotów |
 
 ## 🧩 Mikrokontroler i firmware
 
@@ -57,7 +93,7 @@ Opis powstał na podstawie pomiarów płytki, analizy oryginalnego firmware i dz
 | --- | --- | --- |
 | **Grzanie** | 12 `PA2` (lewy), 13 `PA3` (prawy) | Sterują tranzystorami MOSFET, które włączają grzałki grotów. Moc reguluje PWM, czyli bardzo szybkie włączanie i wyłączanie (25 kHz w CF). **Nie wymuszaj na nich stanu ręcznie: włączysz grzałkę bez kontroli temperatury.** |
 | **Temperatura grotów** | 11 `PA1` (lewy), 15 `PA5` (prawy) | Odczyt termopary w każdym grocie. Na tej podstawie procesor dobiera moc grzania i wykrywa brak grota. |
-| **Prąd grotów (?)** | 10 `PA0` (lewy), 14 `PA4` (prawy) | Prawdopodobnie pomiar prądu grzałek. CF nie używa ich do sterowania grzaniem. |
+| **Prąd grotów (?)** | 10 `PA0` (lewy), 14 `PA4` (prawy) | Prawdopodobnie pomiar prądu grzałek przez boczniki R22 i R35. CF nie używa ich do sterowania grzaniem. |
 | **Napięcie wejściowe** | 16 `PA6` | Pomiar napięcia zasilania przez dzielnik 11:1. To wartość `VIN` na ekranie. |
 | **Temperatura płytki** | 17 `PA7` | Termistor NTC 10 kΩ na płytce. |
 | **Przyciski** | 18 `PB0` (OK), 19 `PB1`, 20 `PB2` | Wciśnięty przycisk zwiera nóżkę do masy. `PB1` i `PB2` to strzałki, ich kierunek zależy od Hand Mode. |
