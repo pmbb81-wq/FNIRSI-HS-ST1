@@ -2,6 +2,8 @@
 
 Co steruje grzaniem obu grotów i jak pęseta negocjuje zasilanie przez USB-C? W tym repozytorium dokumentuję budowę pęsety lutowniczej **FNIRSI HS-ST1 (140 W)**, identyfikuję układy na płytce i zbieram informacje potrzebne do opracowania otwartego firmware.
 
+➡️ **[Pinout procesora: do czego idzie każda nóżka](#pinout-procesora)**
+
 ➡️ **[Menu Custom Firmware 3.7: ekrany i opis wszystkich opcji](#-menu-custom-firmware-37)**
 
 ## 🎬 Demontaż krok po kroku
@@ -44,6 +46,46 @@ Sam CPUID identyfikuje rdzeń. Dokładny wariant mikrokontrolera wymaga dodatkow
 
 > [!WARNING]
 > W badanym egzemplarzu pamięć Flash jest zabezpieczona przed odczytem. Wyłączenie ochrony może spowodować skasowanie oryginalnego firmware. Odczyt identyfikatorów nie jest kopią programu.
+
+### Pinout procesora
+
+![Pinout procesora AT32F415CCT7 w FNIRSI HS-ST1](Images/HS-ST1_CPU_pinout.png)
+
+Opis powstał na podstawie pomiarów płytki, analizy oryginalnego firmware i działającego CF 3.7. **(?)** oznacza przypuszczenie, którego jeszcze nie sprawdzono.
+
+| Grupa | Nóżki | Do czego idą i za co odpowiadają |
+| --- | --- | --- |
+| **Grzanie** | 12 `PA2` (lewy), 13 `PA3` (prawy) | Sterują tranzystorami MOSFET, które włączają grzałki grotów. Moc reguluje PWM, czyli bardzo szybkie włączanie i wyłączanie (25 kHz w CF). **Nie wymuszaj na nich stanu ręcznie: włączysz grzałkę bez kontroli temperatury.** |
+| **Temperatura grotów** | 11 `PA1` (lewy), 15 `PA5` (prawy) | Odczyt termopary w każdym grocie. Na tej podstawie procesor dobiera moc grzania i wykrywa brak grota. |
+| **Prąd grotów (?)** | 10 `PA0` (lewy), 14 `PA4` (prawy) | Prawdopodobnie pomiar prądu grzałek. CF nie używa ich do sterowania grzaniem. |
+| **Napięcie wejściowe** | 16 `PA6` | Pomiar napięcia zasilania przez dzielnik 11:1. To wartość `VIN` na ekranie. |
+| **Temperatura płytki** | 17 `PA7` | Termistor NTC 10 kΩ na płytce. |
+| **Przyciski** | 18 `PB0` (OK), 19 `PB1`, 20 `PB2` | Wciśnięty przycisk zwiera nóżkę do masy. `PB1` i `PB2` to strzałki, ich kierunek zależy od Hand Mode. |
+| **Ekran LCD** | 25 `PB12` CS, 26 `PB13` SCK, 27 `PB14` DC, 28 `PB15` MOSI, 29 `PA8` reset | Obraz idzie przez SPI do sterownika ST7735 (160 × 80 pikseli). |
+| **Podświetlenie** | 45 `PB8` | Jasność ekranu przez PWM. Stan niski włącza podświetlenie. |
+| **Brzęczyk** | 46 `PB9` | Dźwięki przycisków, ostrzeżenia i budzik. |
+| **Czujnik ruchu** | 21 `PB10` SCL, 22 `PB11` SDA | Akcelerometr na I²C, adres `0x13`. Budzi stację, obraca ekran i włącza Boost. |
+| **Wybór napięcia PD** | 41 `PB5`, 42 `PB6`, 43 `PB7` | Idą do układu U10 (XSP16). Procesor zwiera wybrane linie do masy i tak prosi ładowarkę o napięcie. Kombinacje są w tabeli niżej. |
+| **Dane z układu PD** | 31 `PA10` | Tędy U10 podaje uzgodnione napięcie i prąd (UART 9600). |
+| **Dane USB** | 32 `PA11` D−, 33 `PA12` D+ | Służą do wgrywania firmware przez USB-C. |
+| **Przełącznik USB** | 40 `PB4` | Steruje układem RS2228. Stan niski łączy linie danych gniazda USB-C z procesorem (wgrywanie firmware). W zwykłej pracy jest stan wysoki. |
+| **Programowanie** | 34 `PA13` SWDIO, 37 `PA14` SWCLK | Pola DIO i CLK na złączu J1. Tu podłącza się ST-Link. |
+| **Zegar i start** | 5 `PD0`, 6 `PD1`, 7 `NRST`, 44 `BOOT0` | Kwarc 8 MHz, reset i wybór trybu startu. |
+| **Zasilanie** | 1 `VBAT`, 24 i 48 `VDD`, 9 `VDDA`, 23 i 47 `VSS`, 8 `VSSA` | Zasilanie około 3,3 V i masa. **Wyższe napięcie na tych nóżkach zniszczy procesor.** |
+| **Nieużywane przez CF** | 2–4 `PC13`–`PC15`, 30 `PA9`, 35 `PF6`, 36 `PF7`, 38 `PA15`, 39 `PB3` | CF niczym na nich nie steruje. `PA9` to wyjście UART, które pozostaje odłączone, żeby nie zakłócać układu PD. |
+
+**Jak procesor prosi o napięcie USB-C PD**
+
+| Napięcie | `PB5` | `PB6` | `PB7` |
+| --- | --- | --- | --- |
+| bez prośby (start) | – | – | – |
+| 9 V | masa | – | – |
+| 12 V | – | masa | – |
+| 15 V | masa | masa | – |
+| 20 V | – | – | masa |
+| 28 V | masa | – | masa |
+
+„–” oznacza, że linia jest puszczona wolno.
 
 ### Kolejne etapy projektu
 
